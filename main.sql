@@ -1,24 +1,24 @@
 CREATE TABLE assinantes (
-    id              SERIAL          PRIMARY KEY,
-    nome            VARCHAR(150)    NOT NULL,
-    email           VARCHAR(255)    NOT NULL UNIQUE,
-    cpf             CHAR(11)        NOT NULL UNIQUE,
-    data_nascimento DATE            NOT NULL,
-    uf              CHAR(2)         NOT NULL CHECK (uf ~ '^[A-Z]{2}$'),
-    plano           VARCHAR(20)     NOT NULL DEFAULT 'basico'
-                        CHECK (plano IN ('basico', 'padrao', 'premium')),
-    ativo           BOOLEAN         NOT NULL DEFAULT TRUE,
-    criado_em       TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(150) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    cpf CHAR(11) NOT NULL UNIQUE,
+    data_nascimento DATE NOT NULL,
+    uf CHAR(2) NOT NULL CHECK (uf ~ '^[A-Z]{2}$'),
+    plano VARCHAR(20) NOT NULL DEFAULT 'basico'
+        CHECK (plano IN ('basico', 'padrao', 'premium')),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE perfis (
-    id              SERIAL          PRIMARY KEY,
-    assinante_id    INT             NOT NULL
-                        REFERENCES assinantes(id)
-                        ON DELETE CASCADE,
-    nome_exibicao   VARCHAR(100)    NOT NULL,
-    avatar_url      VARCHAR(500),
-    criado_em       TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+    id SERIAL PRIMARY KEY,
+    assinante_id INT NOT NULL
+        REFERENCES assinantes(id)
+        ON DELETE CASCADE,
+    nome_exibicao VARCHAR(100) NOT NULL,
+    avatar_url VARCHAR(500),
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE OR REPLACE FUNCTION fn_limite_perfis()
@@ -36,54 +36,51 @@ CREATE TRIGGER trg_limite_perfis
     FOR EACH ROW EXECUTE FUNCTION fn_limite_perfis();
 
 CREATE TABLE produtoras (
-    id              SERIAL          PRIMARY KEY,
-    nome            VARCHAR(200)    NOT NULL UNIQUE,
-    pais            CHAR(3),
-    criado_em       TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(200) NOT NULL UNIQUE,
+    pais CHAR(3),
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE conteudos (
-    id              SERIAL          PRIMARY KEY,
-    produtora_id    INT             NOT NULL
-                        REFERENCES produtoras(id)
-                        ON DELETE RESTRICT,
-    titulo          VARCHAR(300)    NOT NULL,
-    tipo            VARCHAR(10)     NOT NULL CHECK (tipo IN ('filme', 'serie')),
-    genero          VARCHAR(50),
-    classificacao   VARCHAR(5)      CHECK (classificacao IN ('L','10','12','14','16','18')),
-    ano_lancamento  SMALLINT        CHECK (ano_lancamento BETWEEN 1888 AND 2100),
-    thumbnail_url   VARCHAR(500),
-    sinopse         TEXT,
-    ativo           BOOLEAN         NOT NULL DEFAULT TRUE,
-    criado_em       TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+    id SERIAL PRIMARY KEY,
+    produtora_id INT NOT NULL
+        REFERENCES produtoras(id)
+        ON DELETE RESTRICT,
+    titulo VARCHAR(300) NOT NULL,
+    tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('filme', 'serie')),
+    genero VARCHAR(50),
+    classificacao VARCHAR(5) CHECK (classificacao IN ('L','10','12','14','16','18')),
+    ano_lancamento SMALLINT CHECK (ano_lancamento BETWEEN 1888 AND 2100),
+    thumbnail_url VARCHAR(500),
+    sinopse TEXT,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE episodios (
-    id              SERIAL          PRIMARY KEY,
-    conteudo_id     INT             NOT NULL
-                        REFERENCES conteudos(id)
-                        ON DELETE CASCADE,
-    temporada       SMALLINT        NOT NULL CHECK (temporada >= 1),
-    numero_episodio SMALLINT        NOT NULL CHECK (numero_episodio >= 1),
+    id SERIAL PRIMARY KEY,
+    conteudo_id INT NOT NULL
+        REFERENCES conteudos(id)
+        ON DELETE CASCADE,
+    temporada SMALLINT NOT NULL CHECK (temporada >= 1),
+    numero_episodio SMALLINT NOT NULL CHECK (numero_episodio >= 1),
     titulo_episodio VARCHAR(300),
     UNIQUE (conteudo_id, temporada, numero_episodio)
 );
 
 CREATE TABLE videos (
-    id              SERIAL          PRIMARY KEY,
-    conteudo_id     INT             NOT NULL
-                        REFERENCES conteudos(id)
-                        ON DELETE RESTRICT,
-    episodio_id     INT
-                        REFERENCES episodios(id)
-                        ON DELETE CASCADE,
-    duracao_segundos INT             NOT NULL CHECK (duracao_segundos > 0),
-    resolucao_max   VARCHAR(10)     CHECK (resolucao_max IN ('SD','HD','FHD','4K','8K')),
-    url_stream      VARCHAR(500)    NOT NULL,
-    criado_em       TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
-    CONSTRAINT chk_video_tipo CHECK (
-        (episodio_id IS NULL) OR (episodio_id IS NOT NULL)
-    )
+    id SERIAL PRIMARY KEY,
+    conteudo_id INT NOT NULL
+        REFERENCES conteudos(id)
+        ON DELETE RESTRICT,
+    episodio_id INT
+        REFERENCES episodios(id)
+        ON DELETE CASCADE,
+    duracao_segundos INT NOT NULL CHECK (duracao_segundos > 0),
+    resolucao_max VARCHAR(10) CHECK (resolucao_max IN ('SD','HD','FHD','4K','8K')),
+    url_stream VARCHAR(500) NOT NULL,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE OR REPLACE FUNCTION fn_valida_video_tipo()
@@ -107,20 +104,20 @@ CREATE TRIGGER trg_valida_video_tipo
     FOR EACH ROW EXECUTE FUNCTION fn_valida_video_tipo();
 
 CREATE TABLE historico_reproducoes (
-    id              BIGSERIAL       PRIMARY KEY,
-    perfil_id       INT             NOT NULL
-                        REFERENCES perfis(id)
-                        ON DELETE RESTRICT,
-    video_id        INT             NOT NULL
-                        REFERENCES videos(id)
-                        ON DELETE SET NULL,
-    iniciado_em     TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
-    segundos_assistidos INT         NOT NULL DEFAULT 0
-                        CHECK (segundos_assistidos >= 0),
-    ip_conexao      INET            NOT NULL,
-    dispositivo     VARCHAR(20)     NOT NULL
-                        CHECK (dispositivo IN ('SmartTV','Smartphone','Tablet','Web','Console','Outro')),
-    concluido       BOOLEAN         NOT NULL DEFAULT FALSE
+    id BIGSERIAL PRIMARY KEY,
+    perfil_id INT NOT NULL
+        REFERENCES perfis(id)
+        ON DELETE RESTRICT,
+    video_id INT NOT NULL
+        REFERENCES videos(id)
+        ON DELETE RESTRICT,
+    iniciado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    segundos_assistidos INT NOT NULL DEFAULT 0
+        CHECK (segundos_assistidos >= 0),
+    ip_conexao INET NOT NULL,
+    dispositivo VARCHAR(20) NOT NULL
+        CHECK (dispositivo IN ('SmartTV','Smartphone','Tablet','Web','Console','Outro')),
+    concluido BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE OR REPLACE FUNCTION fn_log_imutavel()
@@ -129,10 +126,11 @@ BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'Registros de log são imutáveis: DELETE não permitido.';
     END IF;
-    IF OLD.iniciado_em     <> NEW.iniciado_em     OR
-       OLD.ip_conexao      <> NEW.ip_conexao      OR
-       OLD.dispositivo     <> NEW.dispositivo     OR
-       OLD.perfil_id       <> NEW.perfil_id       THEN
+    IF OLD.iniciado_em <> NEW.iniciado_em OR
+       OLD.ip_conexao <> NEW.ip_conexao OR
+       OLD.dispositivo <> NEW.dispositivo OR
+       OLD.perfil_id <> NEW.perfil_id OR
+       OLD.video_id <> NEW.video_id THEN
         RAISE EXCEPTION 'Campos de auditoria são imutáveis após inserção.';
     END IF;
     RETURN NEW;
@@ -147,73 +145,39 @@ CREATE TRIGGER trg_log_imutavel
 CREATE USER app_streamflow WITH PASSWORD 'app_senha_segura_aqui';
 
 GRANT CONNECT ON DATABASE postgres TO app_streamflow;
-GRANT USAGE   ON SCHEMA public     TO app_streamflow;
+GRANT USAGE ON SCHEMA public TO app_streamflow;
 
 GRANT SELECT, INSERT ON TABLE
     assinantes, perfis, produtoras, conteudos, episodios, videos
     TO app_streamflow;
 
-GRANT INSERT ON TABLE historico_reproducoes TO app_streamflow;
+GRANT SELECT, INSERT, UPDATE ON TABLE historico_reproducoes TO app_streamflow;
 
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO app_streamflow;
 
 CREATE USER analista_auditoria WITH PASSWORD 'auditoria_senha_segura_aqui';
 
 GRANT CONNECT ON DATABASE postgres TO analista_auditoria;
-GRANT USAGE   ON SCHEMA public     TO analista_auditoria;
+GRANT USAGE ON SCHEMA public TO analista_auditoria;
 
 GRANT SELECT ON TABLE historico_reproducoes TO analista_auditoria;
 GRANT SELECT ON TABLE videos, conteudos, episodios, produtoras TO analista_auditoria;
 
 REVOKE ALL ON TABLE assinantes FROM analista_auditoria;
-REVOKE ALL ON TABLE perfis      FROM analista_auditoria;
+REVOKE ALL ON TABLE perfis FROM analista_auditoria;
 
-
-SELECT
-    hr.id                                           AS reproducao_id,
-    COALESCE(e.titulo_episodio, c.titulo)           AS titulo_exibido,
-    c.titulo                                        AS titulo_conteudo,
-    c.tipo,
-    e.temporada,
-    e.numero_episodio,
-    v.duracao_segundos,
-    hr.segundos_assistidos,
-    ROUND(hr.segundos_assistidos::NUMERIC / NULLIF(v.duracao_segundos,0) * 100, 1) AS pct_assistido,
-    hr.iniciado_em
-FROM historico_reproducoes hr
-    INNER JOIN videos    v  ON v.id  = hr.video_id
-    INNER JOIN conteudos c  ON c.id  = v.conteudo_id
-    LEFT  JOIN episodios e  ON e.id  = v.episodio_id
-WHERE hr.perfil_id    = :perfil_id
-  AND hr.concluido    = FALSE
-ORDER BY hr.iniciado_em DESC;
-
-
-SELECT
-    p.nome                                              AS produtora,
-    SUM(hr.segundos_assistidos) / 60                    AS total_minutos_assistidos,
-    ROUND(SUM(hr.segundos_assistidos)::NUMERIC / 3600, 2) AS total_horas_assistidas
-FROM historico_reproducoes hr
-    INNER JOIN videos    v  ON v.id  = hr.video_id
-    INNER JOIN conteudos c  ON c.id  = v.conteudo_id
-    INNER JOIN produtoras p ON p.id  = c.produtora_id
-WHERE EXTRACT(YEAR  FROM hr.iniciado_em) = :ano
-  AND EXTRACT(MONTH FROM hr.iniciado_em) = :mes
-GROUP BY p.id, p.nome
-HAVING SUM(hr.segundos_assistidos) > 5000 * 3600
-ORDER BY total_horas_assistidas DESC;
-
-
+CREATE OR REPLACE VIEW vw_acessos_regiao AS
 SELECT
     a.uf,
     hr.dispositivo,
-    COUNT(hr.id)                    AS total_acessos,
-    COUNT(DISTINCT hr.perfil_id)    AS perfis_unicos
+    COUNT(hr.id) AS total_acessos,
+    COUNT(DISTINCT hr.perfil_id) AS perfis_unicos
 FROM historico_reproducoes hr
-    INNER JOIN perfis     pf ON pf.id = hr.perfil_id
-    INNER JOIN assinantes a  ON a.id  = pf.assinante_id
-GROUP BY a.uf, hr.dispositivo
-ORDER BY a.uf, total_acessos DESC;
+    INNER JOIN perfis pf ON pf.id = hr.perfil_id
+    INNER JOIN assinantes a ON a.id = pf.assinante_id
+GROUP BY a.uf, hr.dispositivo;
+
+GRANT SELECT ON vw_acessos_regiao TO analista_auditoria;
 
 
 CREATE INDEX idx_historico_perfil_andamento
@@ -229,17 +193,17 @@ CREATE INDEX idx_assinantes_uf
 
 CREATE OR REPLACE VIEW vw_analytics_perfis AS
 SELECT
-    MD5(a.id::TEXT)                             AS assinante_hash,
-    DATE_PART('year', AGE(a.data_nascimento))   AS idade,
-    a.uf                                        AS regiao_uf,
+    MD5(a.id::TEXT) AS assinante_hash,
+    DATE_PART('year', AGE(a.data_nascimento)) AS idade,
+    a.uf AS regiao_uf,
     a.plano,
-    COUNT(DISTINCT pf.id)                       AS qtd_perfis,
-    COUNT(hr.id)                                AS total_reproducoes,
+    COUNT(DISTINCT pf.id) AS qtd_perfis,
+    COUNT(hr.id) AS total_reproducoes,
     COALESCE(SUM(hr.segundos_assistidos) / 60, 0) AS total_minutos_assistidos,
     MODE() WITHIN GROUP (ORDER BY hr.dispositivo) AS dispositivo_favorito
 FROM assinantes a
-    LEFT JOIN perfis                 pf ON pf.assinante_id = a.id
-    LEFT JOIN historico_reproducoes  hr ON hr.perfil_id    = pf.id
+    LEFT JOIN perfis pf ON pf.assinante_id = a.id
+    LEFT JOIN historico_reproducoes hr ON hr.perfil_id = pf.id
 WHERE a.ativo = TRUE
 GROUP BY a.id, a.data_nascimento, a.uf, a.plano;
 
@@ -247,4 +211,4 @@ GRANT SELECT ON vw_analytics_perfis TO analista_auditoria;
 CREATE ROLE role_marketing;
 GRANT SELECT ON vw_analytics_perfis TO role_marketing;
 REVOKE ALL ON TABLE assinantes FROM role_marketing;
-REVOKE ALL ON TABLE perfis      FROM role_marketing;
+REVOKE ALL ON TABLE perfis FROM role_marketing;
